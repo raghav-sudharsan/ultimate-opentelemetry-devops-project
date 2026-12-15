@@ -1,4 +1,4 @@
-# CI for Product Catalog Service
+# CI for product Catalog Service
 
 name: product-catalog-ci
 
@@ -7,7 +7,7 @@ on:
         branches:
         - main
 
-jobs:
+jobs:                                 
     build:
         runs-on: ubuntu-latest
 
@@ -19,41 +19,28 @@ jobs:
           uses: actions/setup-go@v2
           with:
             go-version: 1.22
-        
+
         - name: Build
-          run: |
-            cd src/product-catalog
-            go mod download
-            go build -o product-catalog-service main.go
+          run: go build -o product-catalog-service src/product-catalog/main.go
 
         - name: unit tests
-          run: |
-            cd src/product-catalog
-            go test ./...
-    
-    code-quality:
-        runs-on: ubuntu-latest
+          run: go test src/product-catalog/ ...
 
-        steps:
-        - name: checkout code
-          uses: actions/checkout@v4
-        
-        - name: Setup Go 1.22
-          uses: actions/setup-go@v2
-          with:
-           go-version: 1.22
-        
-        - name: Run golangci-lint
-          uses: golangci/golangci-lint-action@v6
-          with:
-            version: v1.55.2
-            run: golangci-lint run
-            working-directory: src/product-catalog
+    code-quality:
+       runs-on: ubuntu-latest
+
+       steps:
+       - name: checkout code
+         uses: actions/checkout@v4
+
+       - name: Run golangci-lint
+         run: |
+              golanci-lint run src/product-catalog/..
 
     docker:
         runs-on: ubuntu-latest
 
-        needs: build
+        needs: build      #depends on build block
 
         steps:
         - name: checkout code
@@ -61,26 +48,25 @@ jobs:
 
         - name: Install Docker
           uses: docker/setup-buildx-action@v1
-        
+
         - name: Login to Docker
           uses: docker/login-action@v3
           with:
-            username: ${{ secrets.DOCKER_USERNAME }}
-            password: ${{ secrets.DOCKER_TOKEN }}
+            username: ${{ secrets.Docker_USERNAME }}
+            password: ${{ secrets.Docker_Token }}
 
-        - name: Docker Push
-          uses: docker/build-push-action@v6
+        - name: Docker build and push
+          uses: docker/build-push-action@v4
           with:
             context: src/product-catalog
-            file: src/product-catalog/Dockerfile
+            file: Dockerfile
             push: true
-            tags: ${{ secrets.DOCKER_USERNAME }}/product-catalog:${{github.run_id}}
+            tags: ${{ secrets.Docker_USERNAME }}/product-catalog:${{ github.run_id }}
 
-    
     updatek8s:
         runs-on: ubuntu-latest
 
-        needs: docker
+        needs: docker      #depends on docker block
 
         steps:
         - name: checkout code
@@ -88,21 +74,14 @@ jobs:
           with:
             token: ${{ secrets.GITHUB_TOKEN }}
 
-        - name: Update tag in kubernetes deployment manifest
-          run: | 
-               sed -i "s|image: .*|image: ${{ secrets.DOCKER_USERNAME }}/product-catalog:${{github.run_id}}|" kubernetes/productcatalog/deploy.yaml
-        
+        - name: update tag in kubernates deployment manifest file
+          run: |
+              sed -i "s/image: .*/image: ${{ secrets.Docker_USERNAME }}/product-catalog:${{ github.run_id }}/" kubernetes/productcatalog/deploy.yaml
+
         - name: Commit and push changes
           run: |
-            git config --global user.email "abhishek@gmail.com"
-            git config --global user.name "Abhishek Veeramalla"
-            git add kubernetes/productcatalog/deploy.yaml
-            git commit -m "[CI]: Update product catalog image tag"
-            git push origin HEAD:main -f
-
-        
-        
-          
-
-
-        
+              git config --global user.name "github-actions"
+              git config --global user.email "sudharsan@gmail.com"
+              git add kubernetes/productcatalog/deploy.yaml
+              git commit -m "[CI]: update product-catalog image tag to"
+              git push
