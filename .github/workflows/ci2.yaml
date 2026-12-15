@@ -61,7 +61,7 @@ jobs:
             context: src/product-catalog
             file: Dockerfile
             push: true
-            tags: ${{ secrets.Docker_USERNAME }}/product-catalog-service:{{ github.run_id }}
+            tags: ${{ secrets.Docker_USERNAME }}/product-catalog:${{ github.run_id }}
 
     updatek8s:
         runs-on: ubuntu-latest
@@ -72,3 +72,16 @@ jobs:
         - name: checkout code
           uses: actions/checkout@v4
           with:
+            token: ${{ secrets.GITHUB_TOKEN }}
+
+        - name: update tag in kubernates deployment manifest file
+          run: |
+              sed -i "s/image: .*/image: ${{ secrets.Docker_USERNAME }}/product-catalog:${{ github.run_id }}/" kubernetes/productcatalog/deploy.yaml
+
+        - name: Commit and push changes
+          run: |
+              git config --global user.name "github-actions"
+              git config --global user.email "sudharsan@gmail.com"
+              git add kubernetes/productcatalog/deploy.yaml
+              git commit -m "[CI]: update product-catalog image tag to"
+              git push
