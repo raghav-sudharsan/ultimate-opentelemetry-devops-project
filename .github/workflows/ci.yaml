@@ -23,7 +23,7 @@ jobs:
         - name: Build
           run: |
             cd src/product-catalog
-            go mod download
+            go mod download               
             go build -o product-catalog-service main.go
 
         - name: unit tests
