@@ -23,7 +23,7 @@ jobs:
         - name: Build
           run: |
             cd src/product-catalog
-            go mod download
+            go mod download               
             go build -o product-catalog-service main.go
 
         - name: unit tests
@@ -99,6 +99,7 @@ jobs:
             git add kubernetes/productcatalog/deploy.yaml
             git commit -m "[CI]: Update product catalog image tag"
             git push origin HEAD:main -f
+            
 
         
         
